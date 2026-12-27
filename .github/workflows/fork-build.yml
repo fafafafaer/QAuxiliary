@@ -1,4 +1,4 @@
-name: Fork Build (debug APK)
+name: Fork Build (release APK)
 
 on:
   workflow_dispatch:
@@ -6,8 +6,8 @@ on:
     branches: [ fix_on_older_version, main ]
 
 jobs:
-  build-debug:
-    name: Build Debug APK
+  build-release:
+    name: Build Release APKs (unsigned)
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
@@ -49,18 +49,18 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Build debug APK
+      - name: Build release (unsigned, 16K-aligned dist APKs)
         run: |
           echo 'org.gradle.parallel=true' >> gradle.properties
           sed -i 's/org.gradle.configuration-cache=true/#org.gradle.configuration-cache=true/g' gradle.properties
-          ./gradlew :app:packageDebug --stacktrace
+          ./gradlew :app:synthesizeDistReleaseApksCI :app:extractReleaseNativeDebugMetadata --stacktrace
 
       - name: Show outputs
-        run: find app/build/outputs -name '*.apk' -ls || true
+        run: ls -l app/build/outputs/ci || true
 
-      - name: Upload APK
+      - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
-          name: QAuxiliary-fork-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: QAuxiliary-fork-release-unsigned
+          path: app/build/outputs/ci/*.apk
           if-no-files-found: error
